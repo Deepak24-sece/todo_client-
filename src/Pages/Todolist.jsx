@@ -8,20 +8,16 @@ import Typography from '@mui/material/Typography';
 import axios from 'axios';
 import Alert from '@mui/material/Alert';
 import CheckIcon from '@mui/icons-material/Check';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemText from '@mui/material/ListItemText';
 import IconButton from '@mui/material/IconButton';
 import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
+import EditIcon from '@mui/icons-material/Edit';    
+
 const TodoList = () => {
     const [todo, setTodo] = useState('');
     const [status, setStatus] = useState(false);
     const [updateStatus, setUpdateStatus] = useState(false);
     const [TodoArray, setToArray] = useState([]);
-    const [editingId, setEditingId] = useState(null);
-    const [editText, setEditText] = useState('');
-
+    
     useEffect(() => {
         const fetchTodos = async () => {
             try {
@@ -41,9 +37,10 @@ const TodoList = () => {
         } catch (err) {
             console.error(err);
         }
-    };
+    }
     
     const postTodo = async () => {
+        if (!todo.trim()) return;
         try {
             await axios.post("http://localhost:5000/csbs/addtodo", { todo });
             setTodo('');
@@ -55,38 +52,37 @@ const TodoList = () => {
         }
     }
 
+
     const deleteTodo = async (id) => {
-        try {
+        try{
             await axios.delete(`http://localhost:5000/csbs/deletetodo/${id}`);
-            getTodo();
-        } catch (err) {
+            getTodo(); 
+        }
+        catch(err){
             console.error(err);
         }
     }
 
-    const startEdit = (id, currentText) => {
-        setEditingId(id);
-        setEditText(currentText);
-    }
-
-    const updateTodo = async (id) => {
-        try {
-            console.log('Updating todo:', id, editText);
-            const response = await axios.put(`http://localhost:5000/csbs/updatetodo/${id}`, { todo: editText });
-            console.log('Update response:', response);
-            setEditingId(null);
-            setEditText('');
+    const updateTodo = async (id,data) => {
+        try{
+            await axios.put(`http://localhost:5000/csbs/updatetodo/${id}`, {todo:data})
             setUpdateStatus(true);
             getTodo();
             setTimeout(() => setUpdateStatus(false), 3000);
-        } catch (err) {
-            console.error('Update error:', err);
+        } catch (err){
+            console.error(err)
         }
     }
-    
+
+    const newTodo = (id,data) => {
+        const newData = prompt("Enter new Todo",data)
+        if(newData && newData.trim() !== ""){
+            updateTodo(id,newData);
+        }
+    }
     return (
         <div className="todolist">
-            <Typography variant="h2" gutterBottom>
+            <Typography className='head' variant="h2" gutterBottom>
                 Todo List
             </Typography>
             <div className="box">
@@ -101,7 +97,7 @@ const TodoList = () => {
                 <Stack spacing={2} direction="row">
                     <Button
                         variant="contained"
-                        className="button"
+                        className="button"                                            
                         onClick={postTodo} >
                         ADD TODO LIST
                     </Button>
@@ -135,33 +131,25 @@ const TodoList = () => {
                     </div>
                 )
             }
-            
-            <div style={{ marginTop: '20px', width: '500px', maxWidth: '100%' }}>
-                <Typography variant="h4" gutterBottom>
-                    Your Todos
-                </Typography>
-                <List>
-                    {TodoArray.map((item) => (
-                        <ListItem key={item._id} divider>
-                            {editingId === item._id ? (
-                                <TextField
-                                    fullWidth
-                                    value={editText}
-                                    onChange={(e) => setEditText(e.target.value)}
-                                    onKeyPress={(e) => e.key === 'Enter' && updateTodo(item._id)}
-                                />
-                            ) : (
-                                <ListItemText primary={item.todo} />
-                            )}
-                            <IconButton onClick={() => startEdit(item._id, item.todo)}>
-                                <EditIcon />
-                            </IconButton>
-                            <IconButton onClick={() => deleteTodo(item._id)}>
-                                <DeleteIcon />
-                            </IconButton>
-                        </ListItem>
-                    ))}
-                </List>
+            <div>
+                <ul className='list-item'>
+                    {
+                        TodoArray.map((res) => (
+                            <li className='list' key={res._id}>
+                              <h3>{res.todo}</h3>
+                              <div style={{display: 'flex', gap: '5px'}}>
+                                <IconButton aria-label="edit" size="small" onClick={() => newTodo(res._id,res.todo)}>
+                                  <EditIcon fontSize="inherit" />
+                                </IconButton>
+                                <IconButton aria-label="delete" size="small" onClick={() => deleteTodo(res._id)}>
+                                  <DeleteIcon fontSize="inherit" />
+                                </IconButton>
+                              </div>
+                            </li>
+
+                        ))
+                    }
+                </ul>
             </div>
         </div>
     )
